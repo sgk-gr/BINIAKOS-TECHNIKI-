@@ -74,18 +74,6 @@ export default async function HomePage() {
           </Link>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href="/gemi"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 transition shadow-xs"
-            >
-              <ShieldCheck
-                className="w-4 h-4 shrink-0"
-                style={{ color: BRAND_THEME.accentHex }}
-              />
-              <span className="hidden sm:inline">Δημοσιότητα Γ.Ε.ΜΗ.</span>
-              <span className="sm:hidden">Γ.Ε.ΜΗ.</span>
-            </Link>
-
             <a
               href={company.phoneHref}
               style={{ backgroundColor: BRAND_THEME.accentHex }}
