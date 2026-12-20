@@ -320,7 +320,7 @@ function formatAddressDisplay(
 
 /**
  * Fetches live company data, KADs, partners, capital, branches, and all PDF
- * publications/decisions from the official GEMI OpenData API every 15 minutes
+ * publications/decisions from the official GEMI OpenData API every 3 hours
  * when GEMI_API_KEY is configured in the hosting environment.
  */
 export async function getCompanyProfile(): Promise<CompanyProfile> {
@@ -336,7 +336,7 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
           api_key: apiKey,
           Accept: "application/json",
         },
-        next: { revalidate: 900 },
+        next: { revalidate: 10800 },
         signal: AbortSignal.timeout(8000),
       }),
       fetch(`${GEMI_API_BASE}/companies/${GEMI_NO}/documents`, {
@@ -344,7 +344,7 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
           api_key: apiKey,
           Accept: "application/json",
         },
-        next: { revalidate: 900 },
+        next: { revalidate: 10800 },
         signal: AbortSignal.timeout(8000),
       }).catch(() => null),
     ]);

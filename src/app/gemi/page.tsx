@@ -23,7 +23,7 @@ import {
 } from "@/lib/company";
 import LogoMark from "@/components/LogoMark";
 
-export const revalidate = 900;
+export const revalidate = 10800;
 
 export const metadata: Metadata = {
   title:
@@ -81,7 +81,7 @@ export default async function GemiPage() {
             <span
               title={
                 company.isLiveSynced
-                  ? `Τελευταίος έλεγχος Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel} στις ${company.lastSyncedTimeLabel} (ώρα Ελλάδας). Αυτόματη ενημέρωση κάθε 15 λεπτά.`
+                  ? `Τελευταίος έλεγχος Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel} στις ${company.lastSyncedTimeLabel} (ώρα Ελλάδας). Αυτόματη ενημέρωση κάθε 3 ώρες.`
                   : "Επαληθευμένα στοιχεία Γ.Ε.ΜΗ."
               }
               style={{
