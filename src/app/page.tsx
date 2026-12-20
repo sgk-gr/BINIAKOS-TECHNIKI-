@@ -13,11 +13,18 @@ export const revalidate = 10800;
 export default async function HomePage() {
   const company = await getCompanyProfile();
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://biniakos-techniki.vercel.app"
+  ).replace(/\/$/, "");
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "GeneralContractor",
     name: company.companyName,
     alternateName: [company.tradeName, company.companyNameEn],
+    url: siteUrl,
+    logo: `${siteUrl}/icon-512.png`,
+    image: `${siteUrl}/og-image.png`,
     identifier: [
       {
         "@type": "PropertyValue",
@@ -44,7 +51,27 @@ export default async function HomePage() {
       postalCode: company.zipCode,
       addressCountry: "GR",
     },
-    areaServed: "Βόλος, Μαγνησία, Θεσσαλία",
+    areaServed: ["Βόλος", "Πήλιο", "Μαγνησία", "Θεσσαλία"],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Κατασκευαστικές & Τεχνικές Υπηρεσίες",
+      itemListElement: company.activities.map((a) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: a.descr,
+          category: `ΚΑΔ ${a.code}`,
+        },
+      })),
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: `+30${company.phoneRaw}`,
+      email: company.email,
+      contactType: "customer service",
+      areaServed: "GR",
+      availableLanguage: ["el", "en"],
+    },
     description: company.objectiveSummary,
   };
 

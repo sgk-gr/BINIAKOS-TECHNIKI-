@@ -25,11 +25,32 @@ import LogoMark from "@/components/LogoMark";
 
 export const revalidate = 10800;
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://biniakos-techniki.vercel.app"
+).replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  title:
-    "Δημοσιότητα Γ.Ε.ΜΗ. | ΜΠΙΝΙΑΚΟΣ ΤΕΧΝΙΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ Ι.Κ.Ε.",
+  title: "Δημοσιότητα Γ.Ε.ΜΗ.",
   description:
     "Επίσημα στοιχεία εταιρικής δημοσιότητας και διαφάνειας Γ.Ε.ΜΗ. για την ΜΠΙΝΙΑΚΟΣ ΤΕΧΝΙΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ Ι.Κ.Ε. (Αρ. Γ.Ε.ΜΗ. 193540144000, Α.Φ.Μ. 803272824, Κεφάλαιο 80.000,00 €).",
+  alternates: {
+    canonical: "/gemi",
+  },
+  openGraph: {
+    title: "Δημοσιότητα Γ.Ε.ΜΗ. | Μπινιάκος Τεχνική Κατασκευαστική Μ.Ι.Κ.Ε.",
+    description:
+      "Επίσημα στοιχεία Γ.Ε.ΜΗ., κεφάλαιο 80.000,00 €, 7 ΚΑΔ και δημοσιεύσεις PDF (Αρ. Γ.Ε.ΜΗ. 193540144000, Α.Φ.Μ. 803272824).",
+    url: `${SITE_URL}/gemi`,
+    type: "website",
+    images: [
+      {
+        url: `${SITE_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Μπινιάκος Τεχνική Κατασκευαστική Μ.Ι.Κ.Ε. - Δημοσιότητα Γ.Ε.ΜΗ.",
+      },
+    ],
+  },
 };
 
 export default async function GemiPage() {
