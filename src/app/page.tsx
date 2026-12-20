@@ -8,7 +8,7 @@ import {
 import HeroSlider from "@/components/HeroSlider";
 import LogoMark from "@/components/LogoMark";
 
-export const revalidate = 3600;
+export const revalidate = 900;
 
 export default async function HomePage() {
   const company = await getCompanyProfile();

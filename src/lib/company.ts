@@ -21,6 +21,13 @@ export interface GemiDocument {
   url?: string;
 }
 
+export interface GemiBranch {
+  gemiNo: string;
+  name: string;
+  address: string;
+  status: string;
+}
+
 export interface CompanyProfile {
   companyName: string;
   companyNameEn: string;
@@ -61,8 +68,11 @@ export interface CompanyProfile {
   persons: GemiPerson[];
   activities: GemiActivity[];
   documents: GemiDocument[];
+  branches: GemiBranch[];
   isLiveSynced: boolean;
-  lastSyncedLabel: string;
+  lastSyncedAtIso: string;
+  lastSyncedDateLabel: string;
+  lastSyncedTimeLabel: string;
 }
 
 export const BRAND_THEME = {
@@ -96,6 +106,27 @@ export const HERO_SLIDES = [
 
 const GEMI_API_BASE = "https://opendata-api.businessportal.gr/api/opendata/v1";
 const GEMI_NO = "193540144000";
+
+/** Accented Greek descriptions for known KAD codes (avoids unaccented lowercase output). */
+const KNOWN_KAD_LABELS: Record<string, string> = {
+  "41000000": "Κατασκευή κτιρίων για κατοικίες και μη",
+  "42112005": "Κατασκευή ή αποκατάσταση οδικών επιφανειών με άσφαλτο ή σκυρόδεμα κλπ",
+  "43120200": "Εργασίες εκσκαφών και μετακίνησης γαιών",
+  "43221100": "Εργασίες υδραυλικών εγκαταστάσεων και αποχετευτικών αγωγών",
+  "43320901": "Εργασίες τοποθέτησης κινητών χωρισμάτων και ψευδοροφών σε κατασκευές",
+  "43990000": "Άλλες εξειδικευμένες κατασκευαστικές δραστηριότητες π.δ.κ.α.",
+  "91300000":
+    "Υπηρεσίες διατήρησης, αποκατάστασης και άλλες υποστηρικτικές υπηρεσίες για την πολιτιστική κληρονομιά",
+};
+
+const DOC_SECTION_LABELS: Record<string, string> = {
+  decision: "Απόφαση Γ.Ε.ΜΗ.",
+  publication: "Δημοσίευση Γ.Ε.ΜΗ.",
+  financialStatements: "Οικονομικές Καταστάσεις",
+  balanceSheets: "Ισολογισμός",
+  annualReports: "Ετήσια Έκθεση",
+  minutes: "Πρακτικά",
+};
 
 export const VERIFIED_COMPANY_DATA: CompanyProfile = {
   companyName: "ΜΠΙΝΙΑΚΟΣ ΤΕΧΝΙΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ Ι.Κ.Ε.",
@@ -144,48 +175,15 @@ export const VERIFIED_COMPANY_DATA: CompanyProfile = {
       dtFrom: "2026-05-05",
     },
   ],
-  activities: [
-    {
-      code: "41000000",
-      descr: "Κατασκευή κτιρίων για κατοικίες και μη",
-      isMain: true,
-    },
-    {
-      code: "42112005",
-      descr: "Κατασκευή ή αποκατάσταση οδικών επιφανειών με άσφαλτο ή σκυρόδεμα κλπ",
-      isMain: false,
-    },
-    {
-      code: "43120200",
-      descr: "Εργασίες εκσκαφών και μετακίνησης γαιών",
-      isMain: false,
-    },
-    {
-      code: "43221100",
-      descr: "Εργασίες υδραυλικών εγκαταστάσεων και αποχετευτικών αγωγών",
-      isMain: false,
-    },
-    {
-      code: "43320901",
-      descr: "Εργασίες τοποθέτησης κινητών χωρισμάτων και ψευδοροφών σε κατασκευές",
-      isMain: false,
-    },
-    {
-      code: "43990000",
-      descr: "Άλλες εξειδικευμένες κατασκευαστικές δραστηριότητες π.δ.κ.α.",
-      isMain: false,
-    },
-    {
-      code: "91300000",
-      descr:
-        "Υπηρεσίες διατήρησης, αποκατάστασης και άλλες υποστηρικτικές υπηρεσίες για την πολιτιστική κληρονομιά",
-      isMain: false,
-    },
-  ],
+  activities: Object.entries(KNOWN_KAD_LABELS).map(([code, descr]) => ({
+    code,
+    descr,
+    isMain: code === "41000000",
+  })),
   documents: [
     {
       title: "Πιστοποίηση Καταβολής Αρχικού Εταιρικού Κεφαλαίου",
-      category: "Απόφαση Διαχειριστή",
+      category: "Απόφαση (Διαχειριστής)",
       datePosted: "2026-06-09",
       dateDecided: "2026-05-25",
       referenceCode: "ΚΑΚ 6075933",
@@ -198,8 +196,11 @@ export const VERIFIED_COMPANY_DATA: CompanyProfile = {
       url: "https://eyms.businessportal.gr/preview/6c187ad9a2f848980334e75df53ca4f9/announcement-certificate/print",
     },
   ],
+  branches: [],
   isLiveSynced: false,
-  lastSyncedLabel: "20/12/2026",
+  lastSyncedAtIso: "2026-12-20T15:00:00.000Z",
+  lastSyncedDateLabel: "20/12/2026",
+  lastSyncedTimeLabel: "17:00",
 };
 
 export function formatEur(amount: number): string {
@@ -227,18 +228,100 @@ export function formatGreekPhone(raw: string): string {
   return raw;
 }
 
-function toSentenceCase(text: string): string {
-  const clean = (text || "").replace(/\s+/g, " ").trim();
-  if (!clean) return "";
-  if (clean !== clean.toUpperCase()) return clean;
-  const lower = clean.toLocaleLowerCase("el-GR");
-  return lower.charAt(0).toLocaleUpperCase("el-GR") + lower.slice(1);
+function formatAthensTimestamp(date: Date): { dateLabel: string; timeLabel: string } {
+  const dateLabel = new Intl.DateTimeFormat("el-GR", {
+    timeZone: "Europe/Athens",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+
+  const timeLabel = new Intl.DateTimeFormat("el-GR", {
+    timeZone: "Europe/Athens",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+
+  return { dateLabel, timeLabel };
+}
+
+function extractDocumentUrl(item: Record<string, unknown>): string | undefined {
+  for (const key of [
+    "assemblyDecisionUrl",
+    "url",
+    "fileUrl",
+    "documentUrl",
+    "pdfUrl",
+    "balanceSheetUrl",
+    "downloadUrl",
+  ]) {
+    const val = item[key];
+    if (typeof val === "string" && val.trim().startsWith("http")) {
+      return val.trim();
+    }
+  }
+  return undefined;
+}
+
+function extractDocumentDate(
+  item: Record<string, unknown>,
+  fallbackDate: string
+): string {
+  for (const key of [
+    "dateAnnounced",
+    "dateRegistrated",
+    "datePublished",
+    "publicationDate",
+    "dateAssemblyDecided",
+    "date",
+  ]) {
+    const val = item[key];
+    if (typeof val === "string" && val.trim()) {
+      return val.trim();
+    }
+  }
+  return fallbackDate;
 }
 
 /**
- * Fetches live company data and publications from the official GEMI OpenData API
- * when GEMI_API_KEY is configured in the environment. Falls back cleanly to the
- * verified official snapshot if the API key is missing or temporarily unreachable.
+ * Keeps known addresses cleanly accented in Greek, and preserves official uppercase
+ * Greek from GEMI for any newly changed address (avoiding unaccented lowercase).
+ */
+function formatAddressDisplay(
+  street: string,
+  streetNo: string,
+  zipCode: string,
+  city: string,
+  municipality: string
+): { streetFormatted: string; cityFormatted: string; shortAddress: string; fullAddress: string } {
+  const cleanStreet = street.replace(/\s+/g, " ").trim().toUpperCase();
+  const cleanNo = streetNo.trim();
+  const cleanCity = city.replace(/\s+/g, " ").trim().toUpperCase();
+  const cleanMun = municipality.replace(/\s+/g, " ").trim().toUpperCase();
+
+  const isOriginalStreet = cleanStreet === "ΦΙΛΙΠΠΟΥ ΙΩΑΝΝΟΥ" && cleanNo === "33";
+  const isOriginalCity = cleanCity === "ΒΟΛΟΣ";
+  const isOriginalMun = cleanMun === "ΒΟΛΟΥ / ΜΑΓΝΗΣΙΑΣ";
+
+  const streetFormatted = isOriginalStreet
+    ? "Φιλίππου Ιωάννου 33"
+    : [cleanStreet, cleanNo].filter(Boolean).join(" ") || VERIFIED_COMPANY_DATA.streetAddress;
+  const cityFormatted = isOriginalCity
+    ? "Βόλος"
+    : cleanCity || VERIFIED_COMPANY_DATA.city;
+  const munFormatted = isOriginalMun ? "Βόλου / Μαγνησίας" : cleanMun;
+
+  const shortAddress = `${streetFormatted}, Τ.Κ. ${zipCode}, ${cityFormatted}`;
+  const fullAddress = munFormatted ? `${shortAddress} (Δήμος ${munFormatted})` : shortAddress;
+
+  return { streetFormatted, cityFormatted, shortAddress, fullAddress };
+}
+
+/**
+ * Fetches live company data, KADs, partners, capital, branches, and all PDF
+ * publications/decisions from the official GEMI OpenData API every 15 minutes
+ * when GEMI_API_KEY is configured in the hosting environment.
  */
 export async function getCompanyProfile(): Promise<CompanyProfile> {
   const apiKey = process.env.GEMI_API_KEY?.trim();
@@ -253,16 +336,16 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
           api_key: apiKey,
           Accept: "application/json",
         },
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(7000),
+        next: { revalidate: 900 },
+        signal: AbortSignal.timeout(8000),
       }),
       fetch(`${GEMI_API_BASE}/companies/${GEMI_NO}/documents`, {
         headers: {
           api_key: apiKey,
           Accept: "application/json",
         },
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(7000),
+        next: { revalidate: 900 },
+        signal: AbortSignal.timeout(8000),
       }).catch(() => null),
     ]);
 
@@ -273,17 +356,17 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
 
     const rawPhone = String(co.phone || VERIFIED_COMPANY_DATA.phoneRaw).replace(/\s+/g, "");
     const phoneDigits = rawPhone.replace(/[^0-9]/g, "");
-    const street = String(co.street || "").trim();
-    const streetNo = String(co.streetNumber || "").trim();
     const zipCode = String(co.zipCode || VERIFIED_COMPANY_DATA.zipCode).trim();
-    const city = String(co.city || VERIFIED_COMPANY_DATA.city).trim();
-    const streetFormatted = street
-      ? `${toSentenceCase(street)}${streetNo ? " " + streetNo : ""}`
-      : VERIFIED_COMPANY_DATA.streetAddress;
-    const cityFormatted = toSentenceCase(city) || VERIFIED_COMPANY_DATA.city;
-    const municipality = String(co.municipality?.descr || VERIFIED_COMPANY_DATA.municipality).trim();
-    const shortAddress = `${streetFormatted}, Τ.Κ. ${zipCode}, ${cityFormatted}`;
-    const fullAddress = `${shortAddress} (Δήμος ${toSentenceCase(municipality.replace(/\s*\/\s*/g, " / "))})`;
+    const incDate = String(co.incorporationDate || VERIFIED_COMPANY_DATA.incorporationDate);
+
+    const { streetFormatted, cityFormatted, shortAddress, fullAddress } =
+      formatAddressDisplay(
+        String(co.street || ""),
+        String(co.streetNumber || ""),
+        zipCode,
+        String(co.city || ""),
+        String(co.municipality?.descr || "")
+      );
 
     const capitalRow = Array.isArray(co.capital) ? co.capital[0] : null;
     const stockRow = Array.isArray(co.stocks) ? co.stocks[0] : null;
@@ -291,14 +374,19 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
     const liveActivities: GemiActivity[] = (Array.isArray(co.activities) ? co.activities : [])
       .map((a: Record<string, unknown>) => {
         const act = (a.activity as Record<string, unknown>) || {};
+        const code = String(act.id || a.id || "").trim();
+        const rawDescr = String(act.descr || a.descr || "").replace(/\s+/g, " ").trim();
         return {
-          code: String(act.id || a.id || "").trim(),
-          descr: toSentenceCase(String(act.descr || a.descr || "")),
+          code,
+          // Use properly accented Greek label for known KADs; preserve official GEMI uppercase for any new KAD
+          descr: KNOWN_KAD_LABELS[code] || rawDescr,
           isMain: String(a.type || "").includes("Κύρια"),
         };
       })
       .filter((a: GemiActivity) => a.code || a.descr)
-      .sort((a: GemiActivity, b: GemiActivity) => (a.isMain === b.isMain ? 0 : a.isMain ? -1 : 1));
+      .sort((a: GemiActivity, b: GemiActivity) =>
+        a.isMain === b.isMain ? a.code.localeCompare(b.code) : a.isMain ? -1 : 1
+      );
 
     const livePersons: GemiPerson[] = (Array.isArray(co.persons) ? co.persons : [])
       .map((p: Record<string, unknown>) => ({
@@ -310,37 +398,85 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
       }))
       .filter((p: GemiPerson) => Boolean(p.name));
 
+    const liveBranches: GemiBranch[] = (Array.isArray(co.branch) ? co.branch : [])
+      .map((b: Record<string, unknown>) => ({
+        gemiNo: String(b.arGemi || b.id || "").trim(),
+        name: String(b.coNameEl || b.name || "Υποκατάστημα").trim(),
+        address: [b.street, b.streetNumber, b.city, b.zipCode]
+          .filter(Boolean)
+          .join(" ")
+          .trim(),
+        status: String((b.status as Record<string, unknown> | undefined)?.descr || "Ενεργό").trim(),
+      }))
+      .filter((b: GemiBranch) => Boolean(b.gemiNo || b.address));
+
     let liveDocuments: GemiDocument[] = VERIFIED_COMPANY_DATA.documents;
+    let capitalCertifiedDate = VERIFIED_COMPANY_DATA.capitalCertifiedDate;
+    let capitalCertifiedKak = VERIFIED_COMPANY_DATA.capitalCertifiedKak;
+
     if (docsRes && docsRes.ok) {
-      const docsJson = await docsRes.json();
+      const docsJson = (await docsRes.json()) as Record<string, unknown>;
       const parsedDocs: GemiDocument[] = [];
+      const seenKeys = new Set<string>();
 
-      if (Array.isArray(docsJson?.decision)) {
-        for (const d of docsJson.decision as Record<string, unknown>[]) {
-          const rawSummary = String(d.summary || d.decisionSubject || "Απόφαση Γ.Ε.ΜΗ.")
-            .replace(/^ΙΚΕ\s*-\s*\(Αυτοματοποιημένη Καταχώριση\)\s*/i, "")
-            .trim();
-          parsedDocs.push({
-            title: rawSummary,
-            category: d.assembly ? `Απόφαση (${String(d.assembly)})` : "Απόφαση Γ.Ε.ΜΗ.",
-            datePosted: String(d.dateAnnounced || d.dateRegistrated || ""),
-            dateDecided: d.dateAssemblyDecided ? String(d.dateAssemblyDecided) : undefined,
-            referenceCode: d.kak ? `ΚΑΚ ${String(d.kak)}` : undefined,
-            url: d.assemblyDecisionUrl ? String(d.assemblyDecisionUrl) : undefined,
-          });
-        }
-      }
+      for (const [sectionKey, sectionValue] of Object.entries(docsJson)) {
+        if (!Array.isArray(sectionValue)) continue;
 
-      if (Array.isArray(docsJson?.publication)) {
-        for (const p of docsJson.publication as Record<string, unknown>[]) {
-          const url = p.url ? String(p.url) : undefined;
-          const isEyms = Boolean(url && url.includes("announcement-certificate"));
+        for (const rawItem of sectionValue) {
+          if (!rawItem || typeof rawItem !== "object") continue;
+          const item = rawItem as Record<string, unknown>;
+          const url = extractDocumentUrl(item);
+          const datePosted = extractDocumentDate(item, incDate);
+          const kak = item.kak ? String(item.kak).trim() : "";
+
+          let title = "";
+          let category = DOC_SECTION_LABELS[sectionKey] || "Δημοσίευση Γ.Ε.ΜΗ.";
+
+          if (sectionKey === "decision") {
+            const rawSummary = String(
+              item.summary || item.decisionSubject || item.title || "Απόφαση Γ.Ε.ΜΗ."
+            )
+              .replace(/^ΙΚΕ\s*-\s*\(Αυτοματοποιημένη Καταχώριση\)\s*/i, "")
+              .trim();
+            title = rawSummary;
+            if (item.assembly) {
+              category = `Απόφαση (${String(item.assembly).trim()})`;
+            }
+            if (rawSummary.toLocaleLowerCase("el-GR").includes("πιστοποίηση καταβολής")) {
+              capitalCertifiedDate = datePosted || capitalCertifiedDate;
+              capitalCertifiedKak = kak || capitalCertifiedKak;
+            }
+          } else if (sectionKey === "publication") {
+            const isEyms = Boolean(url && url.includes("announcement-certificate"));
+            title = String(
+              item.title ||
+                item.summary ||
+                item.description ||
+                (isEyms
+                  ? "Ανακοίνωση Σύστασης Εταιρείας (e-ΥΜΣ)"
+                  : "Δημοσίευση Μητρώου Γ.Ε.ΜΗ.")
+            ).trim();
+            if (isEyms) {
+              category = "Δημοσίευση Σύστασης";
+            }
+          } else {
+            title = String(
+              item.title || item.summary || item.decisionSubject || item.description || category
+            ).trim();
+          }
+
+          const dedupeKey = `${url || ""}|${kak}|${title}|${datePosted}`;
+          if (seenKeys.has(dedupeKey)) continue;
+          seenKeys.add(dedupeKey);
+
           parsedDocs.push({
-            title: isEyms
-              ? "Ανακοίνωση Σύστασης Εταιρείας (e-ΥΜΣ)"
-              : "Δημοσίευση Μητρώου Γ.Ε.ΜΗ.",
-            category: isEyms ? "Δημοσίευση Σύστασης" : "Δημοσίευση",
-            datePosted: String(co.incorporationDate || ""),
+            title,
+            category,
+            datePosted,
+            dateDecided: item.dateAssemblyDecided
+              ? String(item.dateAssemblyDecided).trim()
+              : undefined,
+            referenceCode: kak ? `ΚΑΚ ${kak}` : undefined,
             url,
           });
         }
@@ -354,17 +490,14 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
     }
 
     const now = new Date();
-    const lastSyncedLabel = new Intl.DateTimeFormat("el-GR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(now);
-
+    const { dateLabel, timeLabel } = formatAthensTimestamp(now);
     const statusDescr = String(co.status?.descr || VERIFIED_COMPANY_DATA.statusDescr).trim();
 
     return {
       ...VERIFIED_COMPANY_DATA,
-      companyName: String(co.coNameEl || VERIFIED_COMPANY_DATA.companyName).replace(/\s+/g, " ").trim(),
+      companyName: String(co.coNameEl || VERIFIED_COMPANY_DATA.companyName)
+        .replace(/\s+/g, " ")
+        .trim(),
       companyNameEn: String(co.coNamesEn?.[0] || VERIFIED_COMPANY_DATA.companyNameEn).trim(),
       tradeName: String(co.coTitlesEl?.[0] || VERIFIED_COMPANY_DATA.tradeName).trim(),
       tradeNameEn: String(co.coTitlesEn?.[0] || VERIFIED_COMPANY_DATA.tradeNameEn).trim(),
@@ -374,12 +507,12 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
       gemiOffice: String(co.gemiOffice?.descr || VERIFIED_COMPANY_DATA.gemiOffice).trim(),
       statusDescr,
       isActive: statusDescr.toLocaleLowerCase("el-GR").includes("ενεργ"),
-      incorporationDate: String(co.incorporationDate || VERIFIED_COMPANY_DATA.incorporationDate),
+      incorporationDate: incDate,
       lastStatusChange: String(co.lastStatusChange || VERIFIED_COMPANY_DATA.lastStatusChange),
       streetAddress: streetFormatted,
       city: cityFormatted,
       zipCode,
-      municipality,
+      municipality: String(co.municipality?.descr || VERIFIED_COMPANY_DATA.municipality).trim(),
       shortAddress,
       fullAddress,
       phoneRaw: phoneDigits || VERIFIED_COMPANY_DATA.phoneRaw,
@@ -412,11 +545,16 @@ export async function getCompanyProfile(): Promise<CompanyProfile> {
             ? "Κεφαλαιακές"
             : stockRow.stockType
           : VERIFIED_COMPANY_DATA.stockType,
+      capitalCertifiedDate,
+      capitalCertifiedKak,
       persons: livePersons.length > 0 ? livePersons : VERIFIED_COMPANY_DATA.persons,
       activities: liveActivities.length > 0 ? liveActivities : VERIFIED_COMPANY_DATA.activities,
       documents: liveDocuments,
-      isLiveSynced: true,
-      lastSyncedLabel,
+      branches: liveBranches,
+      isLiveSynced: Boolean(docsRes && docsRes.ok),
+      lastSyncedAtIso: now.toISOString(),
+      lastSyncedDateLabel: dateLabel,
+      lastSyncedTimeLabel: timeLabel,
     };
   } catch {
     return VERIFIED_COMPANY_DATA;

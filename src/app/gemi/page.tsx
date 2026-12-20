@@ -23,7 +23,7 @@ import {
 } from "@/lib/company";
 import LogoMark from "@/components/LogoMark";
 
-export const revalidate = 3600;
+export const revalidate = 900;
 
 export const metadata: Metadata = {
   title:
@@ -79,20 +79,39 @@ export default async function GemiPage() {
             </Link>
 
             <span
+              title={
+                company.isLiveSynced
+                  ? `Τελευταίος έλεγχος Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel} στις ${company.lastSyncedTimeLabel} (ώρα Ελλάδας). Αυτόματη ενημέρωση κάθε 15 λεπτά.`
+                  : "Επαληθευμένα στοιχεία Γ.Ε.ΜΗ."
+              }
               style={{
-                backgroundColor: BRAND_THEME.accentSoftBg,
-                color: BRAND_THEME.accentSoftText,
-                borderColor: BRAND_THEME.accentSoftBorder,
+                backgroundColor: company.isLiveSynced
+                  ? "#ecfdf5"
+                  : BRAND_THEME.accentSoftBg,
+                color: company.isLiveSynced
+                  ? "#047857"
+                  : BRAND_THEME.accentSoftText,
+                borderColor: company.isLiveSynced
+                  ? "#a7f3d0"
+                  : BRAND_THEME.accentSoftBorder,
               }}
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold shrink-0"
             >
               <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: BRAND_THEME.accentHex }}
+                className={`w-2 h-2 rounded-full ${
+                  company.isLiveSynced ? "bg-emerald-500 animate-pulse" : ""
+                }`}
+                style={
+                  company.isLiveSynced
+                    ? undefined
+                    : { backgroundColor: BRAND_THEME.accentHex }
+                }
               />
-              {company.isLiveSynced
-                ? "Αυτόματη Σύνδεση Γ.Ε.ΜΗ."
-                : "Στοιχεία Γ.Ε.ΜΗ."}
+              <span>
+                {company.isLiveSynced
+                  ? `Ενημέρωση Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel}, ${company.lastSyncedTimeLabel}`
+                  : "Στοιχεία Γ.Ε.ΜΗ."}
+              </span>
               <RefreshCw className="w-3 h-3 opacity-70" />
             </span>
 
@@ -130,9 +149,25 @@ export default async function GemiPage() {
           </h1>
           <p className="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
             Επίσημη σελίδα εταιρικής διαφάνειας της{" "}
-            <strong className="text-slate-900">{company.companyName}</strong>{" "}
-            Τελευταία ενημέρωση στοιχείων: {company.lastSyncedLabel}.
+            <strong className="text-slate-900">{company.companyName}</strong>
           </p>
+          <div className="mt-4 inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 bg-white/90 border border-slate-200 rounded-lg px-3.5 py-2 shadow-xs">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                company.isLiveSynced ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+            <span>
+              {company.isLiveSynced
+                ? "Αυτόματος συγχρονισμός Γ.Ε.ΜΗ. ενεργός"
+                : "Επαληθευμένα στοιχεία Γ.Ε.ΜΗ."}
+            </span>
+            <span className="text-slate-300">|</span>
+            <span className="font-mono text-slate-900">
+              {company.lastSyncedDateLabel}, {company.lastSyncedTimeLabel}
+            </span>
+            <span className="text-slate-500">(ώρα Ελλάδας)</span>
+          </div>
 
           {/* 4 Metric Cards */}
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -509,12 +544,64 @@ export default async function GemiPage() {
             ))}
           </div>
 
-          <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-500 leading-relaxed">
-            Τα επίσημα έγγραφα προέρχονται από το Γενικό Εμπορικό Μητρώο
-            (Γ.Ε.ΜΗ.) και αναρτώνται με την ημερομηνία ανάρτησής τους για την
-            πλήρη ενημέρωση συνεργατών και αρμόδιων αρχών.
+          <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-500 leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              Τα επίσημα έγγραφα (ισολογισμοί, αποφάσεις, δημοσιεύσεις και
+              καταστατικά PDF) αντλούνται αυτόματα από το Γενικό Εμπορικό Μητρώο
+              (Γ.Ε.ΜΗ.) με την ημερομηνία ανάρτησής τους.
+            </span>
+            <span className="font-mono font-semibold text-slate-600 shrink-0">
+              Έλεγχος: {company.lastSyncedDateLabel}, {company.lastSyncedTimeLabel}
+            </span>
           </div>
         </section>
+
+        {/* Branches Card (auto-appears if the company registers a branch in GEMI) */}
+        {company.branches.length > 0 && (
+          <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Building2
+                  className="w-5 h-5"
+                  style={{ color: BRAND_THEME.accentHex }}
+                />
+                <h2 className="text-base font-extrabold text-slate-950">
+                  Υποκαταστήματα
+                </h2>
+              </div>
+              <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">
+                {company.branches.length}
+              </span>
+            </div>
+            <div className="divide-y divide-slate-100 text-sm">
+              {company.branches.map((branch, idx) => (
+                <div
+                  key={`${branch.gemiNo}-${idx}`}
+                  className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-bold text-slate-900">{branch.name}</div>
+                    {branch.address && (
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {branch.address}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    {branch.gemiNo && (
+                      <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                        {branch.gemiNo}
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">
+                      {branch.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* Clean Light Footer */}
