@@ -39,7 +39,7 @@ export default async function GemiPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
-      {/* Clean White Header (exact preview /gemi match) */}
+      {/* Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-3 min-w-0">
