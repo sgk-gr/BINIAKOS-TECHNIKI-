@@ -1,5 +1,8 @@
 import { BRAND_THEME } from "@/lib/company";
 
+/**
+ * Architectural M Monogram ("Μονόλιθος Μ") for ΜΠΙΝΙΑΚΟΣ ΤΕΧΝΙΚΗ ΚΑΤΑΣΚΕΥΑΣΤΙΚΗ.
+ */
 export default function LogoMark({ size = "md" }: { size?: "sm" | "md" }) {
   const dim = size === "sm" ? "w-10 h-10" : "w-11 h-11";
   const svgDim = size === "sm" ? 26 : 30;
@@ -20,11 +23,13 @@ export default function LogoMark({ size = "md" }: { size?: "sm" | "md" }) {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <polygon points="60,12 104,36 60,60 16,36" fill={BRAND_THEME.accentHex} />
-        <polygon points="16,44 56,66 56,108 16,86" fill="#0f172a" />
-        <polygon points="104,44 64,66 64,108 104,86" fill="#334155" />
-        <polygon points="28,60 44,69 44,90 28,81" fill="#ffffff" />
-        <polygon points="76,69 92,60 92,81 76,90" fill={BRAND_THEME.accentSoftBorder} />
+        {/* Left & Right structural concrete pillars */}
+        <rect x="16" y="20" width="20" height="80" rx="4" fill="#0f172a" />
+        <rect x="84" y="20" width="20" height="80" rx="4" fill="#334155" />
+        {/* Center engineering V-truss forming the architectural M */}
+        <polygon points="16,20 36,20 60,56 84,20 104,20 60,82" fill={BRAND_THEME.accentHex} />
+        {/* Precision baseline */}
+        <rect x="16" y="104" width="88" height="4" rx="2" fill={BRAND_THEME.accentHex} opacity="0.85" />
       </svg>
     </div>
   );
