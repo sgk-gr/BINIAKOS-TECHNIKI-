@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Building2,
   Calendar,
   CheckCircle2,
@@ -11,7 +10,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  RefreshCw,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -23,7 +21,7 @@ import {
 } from "@/lib/company";
 import LogoMark from "@/components/LogoMark";
 
-export const revalidate = 10800;
+export const dynamic = "force-static";
 
 const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://biniakos-techniki.vercel.app"
@@ -53,8 +51,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function GemiPage() {
-  const company = await getCompanyProfile();
+export default function GemiPage() {
+  const company = getCompanyProfile();
   const formattedIncDate = formatGreekDate(company.incorporationDate);
   const formattedCertifiedDate = formatGreekDate(company.capitalCertifiedDate);
 
@@ -63,7 +61,7 @@ export default async function GemiPage() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-3 min-w-0">
+          <Link href="/gemi" className="flex items-center gap-3 min-w-0">
             <LogoMark size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
@@ -91,51 +89,6 @@ export default async function GemiPage() {
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Αρχική Σελίδα</span>
-            </Link>
-
-            <span
-              title={
-                company.isLiveSynced
-                  ? `Τελευταίος έλεγχος Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel} στις ${company.lastSyncedTimeLabel} (ώρα Ελλάδας). Αυτόματη ενημέρωση κάθε 3 ώρες.`
-                  : "Επαληθευμένα στοιχεία Γ.Ε.ΜΗ."
-              }
-              style={{
-                backgroundColor: company.isLiveSynced
-                  ? "#ecfdf5"
-                  : BRAND_THEME.accentSoftBg,
-                color: company.isLiveSynced
-                  ? "#047857"
-                  : BRAND_THEME.accentSoftText,
-                borderColor: company.isLiveSynced
-                  ? "#a7f3d0"
-                  : BRAND_THEME.accentSoftBorder,
-              }}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold shrink-0"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  company.isLiveSynced ? "bg-emerald-500 animate-pulse" : ""
-                }`}
-                style={
-                  company.isLiveSynced
-                    ? undefined
-                    : { backgroundColor: BRAND_THEME.accentHex }
-                }
-              />
-              <span>
-                {company.isLiveSynced
-                  ? `Ενημέρωση Γ.Ε.ΜΗ.: ${company.lastSyncedDateLabel}, ${company.lastSyncedTimeLabel}`
-                  : "Στοιχεία Γ.Ε.ΜΗ."}
-              </span>
-              <RefreshCw className="w-3 h-3 opacity-70" />
-            </span>
-
             <a
               href={company.phoneHref}
               style={{ backgroundColor: BRAND_THEME.accentHex }}
@@ -172,23 +125,6 @@ export default async function GemiPage() {
             Επίσημη σελίδα εταιρικής διαφάνειας της{" "}
             <strong className="text-slate-900">{company.companyName}</strong>
           </p>
-          <div className="mt-4 inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 bg-white/90 border border-slate-200 rounded-lg px-3.5 py-2 shadow-xs">
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                company.isLiveSynced ? "bg-emerald-500" : "bg-amber-500"
-              }`}
-            />
-            <span>
-              {company.isLiveSynced
-                ? "Αυτόματος συγχρονισμός Γ.Ε.ΜΗ. ενεργός"
-                : "Επαληθευμένα στοιχεία Γ.Ε.ΜΗ."}
-            </span>
-            <span className="text-slate-300">|</span>
-            <span className="font-mono text-slate-900">
-              {company.lastSyncedDateLabel}, {company.lastSyncedTimeLabel}
-            </span>
-            <span className="text-slate-500">(ώρα Ελλάδας)</span>
-          </div>
 
           {/* 4 Metric Cards */}
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -565,15 +501,8 @@ export default async function GemiPage() {
             ))}
           </div>
 
-          <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-500 leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>
-              Τα επίσημα έγγραφα (ισολογισμοί, αποφάσεις, δημοσιεύσεις και
-              καταστατικά PDF) αντλούνται αυτόματα από το Γενικό Εμπορικό Μητρώο
-              (Γ.Ε.ΜΗ.) με την ημερομηνία ανάρτησής τους.
-            </span>
-            <span className="font-mono font-semibold text-slate-600 shrink-0">
-              Έλεγχος: {company.lastSyncedDateLabel}, {company.lastSyncedTimeLabel}
-            </span>
+          <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-500 leading-relaxed">
+            Επίσημα δημοσιευμένα έγγραφα Γενικού Εμπορικού Μητρώου (Γ.Ε.ΜΗ.).
           </div>
         </section>
 
